@@ -1,0 +1,27 @@
+title = "1password-mcp gitleaks config"
+
+[extend]
+useDefault = true
+
+# Exact fake values used by the test suite (src/__tests__/helpers.ts and the
+# tests), the stdio smoke script, and evals/. Each entry is anchored to the
+# full value; do not widen these to patterns or paths.
+[[allowlists]]
+description = "Exact test fixtures"
+regexTarget = "secret"
+regexes = [
+  '''^op-events-test-token-not-real-1234567890$''',
+  '''^op-test-client-secret-not-real-1234567890$''',
+  '''^op-test-access-token-not-real-0001$''',
+  '''^op-env-events-token-must-not-be-used-0000$''',
+  '''^op-env-client-secret-must-not-be-used-0000$''',
+  '''^op-gateway-header-token-0123456789$''',
+  '''^op-smoke-events-token-not-real-0000$''',
+  '''^op-smoke-client-secret-not-real-0000$''',
+  '''^op-eval-events-token-not-real-0000$''',
+  '''^op-eval-client-secret-not-real-0000$''',
+  '''^test-s2s-7Hq2Lw9Zr4Kx8Mv3Nb6Pc1Td5Fg0Yj$''',
+  # Example account ID from the 1Password Users API docs (an identifier, not a credential).
+  '''^WX52YXL2MVEPBK43P3R4XMWKXI$''',
+  '''^eyJhbGciOiJFUzI1NiIsImtpZCI6InRlc3QifQ\.eyJzdWIiOiJ0ZXN0LW5vdC1yZWFsIn0\.c2lnbmF0dXJlLW5vdC1yZWFs$''',
+]
