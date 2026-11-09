@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import type { Server } from 'node:http';
+import { request, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveCredentials } from '../client.js';
@@ -207,6 +207,21 @@ describe('HTTP transport', () => {
       (err: Error & { cause?: { code?: string } }) => err.cause?.code,
     );
     expect([413, 'EPIPE', 'ECONNRESET']).toContain(outcome);
+  });
+
+  it('answers 400 to a request target that is not a parseable URL (no crash)', async () => {
+    const port = await listen();
+    const status = await new Promise<number | undefined>((resolve, reject) => {
+      const req = request({ host: '127.0.0.1', port, method: 'POST', path: '//h:99999/', timeout: 5000 }, (res) => {
+        res.resume();
+        resolve(res.statusCode);
+      });
+      req.on('timeout', () => req.destroy(new Error('timed out')));
+      req.on('error', reject);
+      req.end();
+    });
+    expect(status).toBe(400);
+    expect((await realFetch(`http://127.0.0.1:${port}/health`)).status).toBe(200);
   });
 
   it('rejects non-POST methods', async () => {
