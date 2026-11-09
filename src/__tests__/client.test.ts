@@ -208,7 +208,7 @@ describe('Users API token scope (read-only enforcement)', () => {
     expect(calls.map((c) => c.url.pathname)).toEqual(['/v1/oauth/token']);
   });
 
-  it.each([undefined, '', 'users.read'])('refuses a token whose scope (%j) does not include users.view', async (scope) => {
+  it.each([null, '', 'users.read'])('refuses a token whose scope (%j) does not include users.view', async (scope) => {
     const { calls } = mockOnePassword([tokenRoute(scope), apiRoute(() => jsonResponse({ results: [] }))]);
     const res = await getDefaultToolset().dispatch(USERS_GET, { user_id: USER_ID });
     expect(res.isError).toBe(true);

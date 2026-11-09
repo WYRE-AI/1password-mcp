@@ -107,11 +107,11 @@ export function always(respond: (call: RecordedCall) => Response): Route {
   return (call) => respond(call);
 }
 
-/** Answers POST /v1/oauth/token with a token carrying `scope`. */
-export function tokenRoute(scope: string | undefined = 'users.view'): Route {
+/** Answers POST /v1/oauth/token with a token carrying `scope` (null: no scope field at all). */
+export function tokenRoute(scope: string | null = 'users.view'): Route {
   return (call) =>
     call.method === 'POST' && call.url.pathname === '/v1/oauth/token'
-      ? jsonResponse({ access_token: FAKE_ACCESS_TOKEN, token_type: 'Bearer', expires_in: 900, ...(scope === undefined ? {} : { scope }) })
+      ? jsonResponse({ access_token: FAKE_ACCESS_TOKEN, token_type: 'Bearer', expires_in: 900, ...(scope === null ? {} : { scope }) })
       : undefined;
 }
 
