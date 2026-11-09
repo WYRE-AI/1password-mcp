@@ -49,4 +49,67 @@ describe('redaction', () => {
     const out = renderSafe(`${'x'.repeat(10)}${JWT_SHAPED}`, 30);
     expect(out).not.toContain('eyJhbGciOiJFUzI1');
   });
+
+  it('redacts JWTs glued to other text, to a dotted token, or to each other', () => {
+    expect(redactText(`abc${JWT_SHAPED}`)).toBe(`abc${REDACTED}`);
+    expect(redactText(`foo.bar.${JWT_SHAPED} x`)).toBe(`foo.bar.${REDACTED} x`);
+    expect(redactText(`${JWT_SHAPED}.${JWT_SHAPED}`)).toBe(`${REDACTED}.${REDACTED}`);
+    // Back-to-back with no separator: the second token starts inside the first one's signature.
+    const glued = redactText(`[${JWT_SHAPED}${JWT_SHAPED}${JWT_SHAPED}]`);
+    expect(glued).toBe(`[${REDACTED}]`);
+    expect(glued).not.toMatch(/c2lnbmF0|eyJzdWIi/);
+  });
+
+  it('leaves ordinary text alone', () => {
+    const text = 'Signed in from 10.0.0.1 via app.example.com v1.2.3; eyJ alone, eyJabc.def.ghi, Bearer, Basic auth off.';
+    expect(redactText(text)).toBe(text);
+  });
+
+  it('keeps paging fields when a page is cut, whatever their position upstream', () => {
+    const items = Array.from({ length: 50 }, (_, i) => ({ uuid: `U${i}`, email: `user${i}@example.com` }));
+    const users = renderSafe({ results: items, next_page_token: 'page-2' }, 300);
+    expect(users).toContain('"next_page_token":"page-2"');
+    expect(users).toMatch(/\[truncated: \d+ more characters omitted/);
+    const events = renderSafe({ items, cursor: 'CUR', has_more: true }, 300);
+    expect(events.startsWith('{"cursor":"CUR","has_more":true,')).toBe(true);
+    // Output that fits is serialized as-is.
+    expect(renderSafe({ results: [], next_page_token: 'p' }, 1000)).toBe('{"results":[],"next_page_token":"p"}');
+  });
+});
+
+describe('redaction runs in linear time on hostile input', () => {
+  const fill = (unit: string, n: number) => unit.repeat(Math.ceil(n / unit.length)).slice(0, n);
+  const cases: Array<[string, (n: number) => string]> = [
+    ['"-eyJ" repeated', (n) => fill('-eyJ', n)],
+    ['"eyJ" repeated', (n) => fill('eyJ', n)],
+    ['short dotted eyJ segments', (n) => fill('eyJaaaaaaaa.', n)],
+    ['chained JWT-shaped tokens', (n) => fill(`${JWT_SHAPED}.`, n)],
+    ['back-to-back JWT-shaped tokens', (n) => fill(JWT_SHAPED, n)],
+    ['Bearer followed by whitespace', (n) => `Bearer${' '.repeat(n)}!`],
+    ['Basic near-misses', (n) => fill('Basic aaaaaaa! ', n)],
+  ];
+
+  /** Best of three runs, in ms. */
+  function time(input: string): number {
+    let best = Infinity;
+    for (let i = 0; i < 3; i++) {
+      const t0 = performance.now();
+      renderSafe(input, 60_000, [FAKE_EVENTS_TOKEN]);
+      best = Math.min(best, performance.now() - t0);
+    }
+    return best;
+  }
+
+  it.each(cases)('%s: 4M chars under 500 ms, scaling roughly linearly', (_name, make) => {
+    const t1 = time(make(1_000_000));
+    const t4 = time(make(4_000_000));
+    expect(t4).toBeLessThan(500);
+    // 4x the input should cost about 4x; quadratic would be 16x. A floor keeps timer noise on tiny values out.
+    expect(t4 / Math.max(t1, 5)).toBeLessThan(8);
+  });
+
+  it('still redacts every token in a long chain, dotted or back-to-back', () => {
+    expect(redactText(`${JWT_SHAPED}.`.repeat(10_000))).toBe(`${REDACTED}.`.repeat(10_000));
+    expect(redactText(JWT_SHAPED.repeat(10_000))).toBe(REDACTED);
+  });
 });

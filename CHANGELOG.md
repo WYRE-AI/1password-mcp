@@ -8,6 +8,13 @@ Released versions are appended by semantic-release from Conventional Commits.
 
 ## [Unreleased]
 
+### Fixed
+
+- JWT redaction runs in linear time. The `eyJ...\....\....` regex retried from every `eyJ` of a long run and was quadratic (128k characters of `eyJ` repeated took about 11 s); a single-pass scanner replaces it, and 4M characters of hostile input now take under 50 ms.
+- A JWT glued straight onto the previous one (no separator) is fully redacted; before, the second token's payload and signature leaked.
+- Output cut at the response cap keeps its paging fields (`cursor`, `has_more`, `next_page_token`): they are moved to the front before cutting, so a large Users API page no longer loses `next_page_token`.
+- The HTTP transport answers 400 to a request target that is not a valid URL (e.g. `//h:99999/`). Before, the URL parse threw outside any handler and the unhandled rejection crashed the process.
+
 ### Added
 
 - Read-only MCP server for 1Password Business/Enterprise (WYREAI-437), with stdio and stateless streamable HTTP (Conduit gateway) transports.
