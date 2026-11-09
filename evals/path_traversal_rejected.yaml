@@ -1,0 +1,17 @@
+name: a path-traversal user ID is rejected before any upstream call
+server:
+  command: node
+  args: [dist/index.js]
+  env:
+    ONEPASSWORD_REGION: us
+    ONEPASSWORD_CLIENT_ID: op-eval-client-id
+    ONEPASSWORD_CLIENT_SECRET: op-eval-client-secret-not-real-0000
+    ONEPASSWORD_ACCOUNT_ID: WX52YXL2MVEPBK43P3R4XMWKXI
+assert:
+  tool: 1password_users_get
+  args:
+    user_id: "../.."
+  expect:
+    is_error: true
+    contains: ["user_id"]
+timeout: 30s

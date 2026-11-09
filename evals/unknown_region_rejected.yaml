@@ -1,0 +1,14 @@
+name: an unknown region returns is_error in stdio without calling out
+server:
+  command: node
+  args: [dist/index.js]
+  env:
+    ONEPASSWORD_REGION: evil.example.net
+    ONEPASSWORD_EVENTS_TOKEN: op-eval-events-token-not-real-0000
+assert:
+  tool: 1password_audit_events_list
+  args: {}
+  expect:
+    is_error: true
+    contains: ["Unknown 1Password region"]
+timeout: 30s
