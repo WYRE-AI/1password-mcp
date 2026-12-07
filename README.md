@@ -131,4 +131,4 @@ npm run smoke       # spawns dist/index.js over stdio, no network
 
 ## License
 
-MIT
+Apache-2.0
