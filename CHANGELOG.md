@@ -34,3 +34,8 @@ Released versions are appended by semantic-release from Conventional Commits.
 - Events tokens, client secrets, and minted access tokens are redacted from tool output, tool errors, and logs.
 - The HTTP transport keeps the fleet contract: `X-Gateway-S2S` verification, fail-closed `CONDUIT_S2S_SECRET` (32+ characters, no placeholders), `X-Conduit-Tool-Tiers` that can only narrow (empty header = zero tools), a 1 MiB request cap, and bounded upstream bodies.
 - Env vars use the `ONEPASSWORD_` prefix because `1PASSWORD_` is not a valid shell or Kubernetes variable name.
+
+### Changed
+
+- Release images are now signed with cosign keyless signing (Sigstore, GitHub OIDC), by digest. The release workflow pin moves to `WYRE-AI/reusable-workflows@4c8ca03`, and the caller grants `actions: read` where it was missing. See "Verifying the image" in the README.
+
